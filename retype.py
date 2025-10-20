@@ -355,80 +355,95 @@ def _r_functiondef(fun, node):
 
 @reapply.register(ast3.AnnAssign)
 def _r_annassign(annassign, body):
+    """Handle annotated assignments from .pyi files."""
     assert body.type in (syms.file_input, syms.suite)
-
-    target = annassign.target
-    if isinstance(target, ast3.Name):
-        name = target.id
-    elif isinstance(target, ast3.Attribute):
-        name = serialize_attribute(target)
-    else:
-        raise NotImplementedError(f"unexpected assignment target: {target}")
-
+    
+    # Extract information from the AST annotated assignment
+    if not isinstance(annassign.target, ast3.Name):
+        # Can only handle simple name targets
+        return []
+    
+    name = annassign.target.id
     annotation = convert_annotation(annassign.annotation)
     annotation.prefix = " "
-    annassign_node = Node(
-        syms.annassign,
-        [
-            new(_colon),
-            annotation,
-        ],
-    )
+    has_value = annassign.value is not None
+    
+    # Search for existing assignments in the source
     for child in flatten_some(body.children):
         if child.type != syms.simple_stmt:
             continue
-
-        maybe_expr = child.children[0]
-        if maybe_expr.type != syms.expr_stmt:
+        
+        stmt = child.children[0]
+        if stmt.type != syms.expr_stmt:
             continue
-
-        expr = maybe_expr.children
-
+        
+        expr = stmt.children
+        
+        # Check if this is an assignment to our target variable
         if (
-            expr[0].type in (token.NAME, syms.power) and
-            minimize_whitespace(str(expr[0])) == name
+            isinstance(expr[0], Leaf) and
+            expr[0].type == token.NAME and
+            expr[0].value == name
         ):
-            if expr[1].type == syms.annassign:
-                # variable already typed, let's just ensure it's sane
-                if len(expr[1].children) > 2 and expr[1].children[2] != _eq:
-                    raise NotImplementedError(
-                        f"unexpected element after annotation: {str(expr[3])}"
-                    )
-                ensure_annotations_equal(name, annotation, expr[1].children[1])
+            # Found an assignment to our variable
+            if len(expr) >= 2 and expr[1].type == syms.annassign:
+                # Already has annotation - check compatibility
+                existing_ann = expr[1].children[1]
+                ensure_annotations_equal(name, annotation, existing_ann)
+                
+                # Check value compatibility if both have values
+                if has_value and len(expr[1].children) > 2 and expr[1].children[2] == _eq:
+                    # Both have values - could check compatibility here if needed
+                    pass
+                elif has_value and len(expr[1].children) == 2:
+                    # .pyi has value but source annotation doesn't - add it
+                    value = convert_annotation(annassign.value)
+                    value.prefix = " "
+                    expr[1].children.extend([new(_eq), value])
+                elif not has_value and len(expr[1].children) > 2:
+                    # .pyi doesn't have value but source does - this is fine
+                    pass
+                
+                return []
+                
+            elif len(expr) >= 2 and expr[1] == _eq:
+                # Regular assignment - convert to annotated assignment
+                annassign_node = Node(syms.annassign, [new(_colon), annotation])
+                
+                if has_value:
+                    # Keep existing value
+                    annassign_node.children.extend([new(_eq)] + [new(n) for n in expr[2:]])
+                elif len(expr) > 2:
+                    # Source has value but .pyi doesn't - keep the source value
+                    annassign_node.children.extend([new(_eq)] + [new(n) for n in expr[2:]])
+                
+                stmt.children = [expr[0], annassign_node]
+                return []
+    
+    # Variable not found in source - need to add it
+    def lazy_annotation():
+        # Find appropriate place to insert the annotation
+        _, prefix = get_offset_and_prefix(body, skip_assignments=True)
+        
+        # Create the annotated assignment
+        annassign_node = Node(syms.annassign, [new(_colon), annotation])
+        
+        if has_value:
+            value = convert_annotation(annassign.value)
+            value.prefix = " "
+            annassign_node.children.extend([new(_eq), value])
+        
+        # Find insertion point (before first usage if possible)
+        name_node = Leaf(token.NAME, name)
+        for _offset, stmt in enumerate(body.children):
+            if name_used_in_node(stmt, name_node):
                 break
-
-            if expr[1] != _eq:
-                # If it's not an assignment, we're ignoring it. It could be:
-                # - indexing
-                # - tuple unpacking
-                # - calls
-                # - etc. etc.
-                continue
-
-            maybe_type_comment = _type_comment_re.match(child.children[1].prefix)
-            if maybe_type_comment:
-                # variable already typed by type comment, let's ensure it's sane...
-                type_comment = parse_type_comment(maybe_type_comment.group('type'))
-                actual_annotation = convert_annotation(type_comment)
-                ensure_annotations_equal(name, annotation, actual_annotation)
-                # ...and remove the redundant comment
-                child.children[1].prefix = maybe_type_comment.group('nl')
-
-            if len(expr[2:]) > 0 and expr[2:] != [_ellipsis]:
-                # copy the value unless it was an old-style variable type comment
-                # with no actual value (but just a ... placeholder)
-                annassign_node.children.append(new(_eq))
-                annassign_node.children.extend(new(elem) for elem in expr[2:])
-
-            maybe_expr.children = [expr[0], annassign_node]
-
-            break
-    else:
-        # If the variable was used in some `if` statement, etc.; let's define
-        # its type from the stub on the top level of the function.
-        offset, prefix = get_offset_and_prefix(body, skip_assignments=True)
+        else:
+            _offset = -1
+        
+        # Insert the new annotated assignment
         body.children.insert(
-            offset,
+            _offset,
             Node(
                 syms.simple_stmt,
                 [
@@ -444,8 +459,8 @@ def _r_annassign(annassign, body):
                 prefix=prefix.lstrip('\n'),
             ),
         )
-
-    return []
+    
+    return [lazy_annotation]
 
 
 @reapply.register(ast3.Assign)
