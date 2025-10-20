@@ -760,6 +760,7 @@ def _dn_name(name):
 
 
 @decorator_names.register(ast3.Call)
+@decorator_names.register(ast3.Call)
 def _dn_call(call):
     return decorator_names(call.func)
 
