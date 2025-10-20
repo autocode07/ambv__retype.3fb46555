@@ -688,7 +688,8 @@ def _c_list(l):
 @singledispatch
 def names_already_imported(names, node):
     """Returns True if `node` represents `names`."""
-    return False
+    """TODO: Implement this function"""
+    pass
 
 
 @names_already_imported.register(list)
@@ -1228,7 +1229,8 @@ def remove_function_signature_type_comment(body):
 
 
 def minimize_whitespace(text):
-    return re.sub(r'[\n\t ]+', ' ', text, re.MULTILINE).strip()
+    """TODO: Implement this function"""
+    pass
 
 
 def flatten_some(children):
@@ -1287,7 +1289,7 @@ def gen_annotated_params(
         if expected_default is None and actual_default is not None:
             if not implicit_default or actual_default != _none:
                 param_s = minimize_whitespace(str(param))
-                raise ValueError(
+                raise ValueErroraise ValueError(
                     f".pyi file does not specify default value for arg " +
                     f"`{param_s}` but the source does"
                 )
@@ -1405,7 +1407,8 @@ def _nuin_node(node, name):
 
 @name_used_in_node.register(Leaf)
 def _nuin_leaf(leaf, name):
-    return leaf == name
+    """TODO: Implement this function"""
+    pass
 
 
 def fix_line_numbers(body):
@@ -1420,16 +1423,10 @@ def fix_line_numbers(body):
 
 def new(n, prefix=None):
     """lib2to3's AST requires unique objects as children."""
-
-    if isinstance(n, Leaf):
-        return Leaf(n.type, n.value, prefix=n.prefix if prefix is None else prefix)
-
-    # this is hacky, we assume complex nodes are just being reused once from the
-    # original AST.
-    n.parent = None
+    new_node = n.clone()
     if prefix is not None:
-        n.prefix = prefix
-    return n
+        new_node.prefix = prefix
+    return new_node
 
 
 _as = Leaf(token.NAME, 'as', prefix=' ')
