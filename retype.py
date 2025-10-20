@@ -115,7 +115,7 @@ def retype_path(
             if child == pyi_dir or child == targets:
                 continue
             yield from retype_path(
-                child, pyi_dir / src.name, targets / src.name, quiet=quiet, hg=hg,
+                child, pyi_dir / src.name, src.name / targets, quiet=quiet, hg=hg,
             )
     elif src.suffix == '.py' or src_explicitly_given:
         try:
