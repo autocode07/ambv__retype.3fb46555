@@ -938,8 +938,7 @@ def annotate_parameters(parameters, ast_args, *, is_method=False):
         if not ast_args.vararg:
             if hopefully_vararg != _comma:
                 raise ValueError(
-                    f".pyi file expects keyword-only arguments but " +
-                    f"*{str(hopefully_vararg).strip()} found in source"
+                    f".pyi file expects keyword-only arguments but " + f"*{str(hopefully_vararg).strip()} found in source"
                 )
 
         typedargslist.extend(
