@@ -338,7 +338,7 @@ def _r_functiondef(fun, node):
                 annotate_parameters(
                     child.children[offset + 1], args, is_method=is_method
                 )
-                annotate_return(child.children, returns, offset + 2)
+                annotate_return(child.children, returns, offset + 1)
                 reapply(fun.body, child.children[-1])
                 remove_function_signature_type_comment(child.children[-1])
             except ValueError as ve:
