@@ -675,11 +675,6 @@ def _c_list(l):
     for index in range(len(contents) - 1, 0, -1):
         contents[index].prefix = " "
         contents.insert(index, new(_comma))
-
-    list_literal = [
-        new(_lsqb),
-        new(_rsqb),
-    ]
     if contents:
         list_literal.insert(1, Node(syms.listmaker, contents))
     return Node(syms.atom, list_literal)
