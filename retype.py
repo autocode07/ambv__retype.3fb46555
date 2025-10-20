@@ -1396,9 +1396,6 @@ def name_used_in_node(node, name):
 
 @name_used_in_node.register(Node)
 def _nuin_node(node, name):
-    for n in node.pre_order():
-        if n == name:
-            return True
 
     return False
 
