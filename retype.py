@@ -680,8 +680,6 @@ def _c_list(l):
         new(_lsqb),
         new(_rsqb),
     ]
-    if contents:
-        list_literal.insert(1, Node(syms.listmaker, contents))
     return Node(syms.atom, list_literal)
 
 
