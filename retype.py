@@ -509,15 +509,6 @@ def _r_assign(assign, body):
         # in the .pyi file.
 
         def lazy_aliasing() -> None:
-            # We should find the first place where the alias is used and put it
-            # right above.  This way we don't need to look at the value at all.
-            _, prefix = get_offset_and_prefix(body, skip_assignments=True)
-            name_node = Leaf(token.NAME, name)
-            for _offset, stmt in enumerate(body.children):
-                if name_used_in_node(stmt, name_node):
-                    break
-            else:
-                _offset = -1
 
             body.children.insert(
                 _offset,
@@ -537,6 +528,15 @@ def _r_assign(assign, body):
                     prefix=prefix.lstrip('\n'),
                 ),
             )
+            for _offset, stmt in enumerate(body.children):
+                if name_used_in_node(stmt, name_node):
+                    break
+            else:
+                _offset = -1
+            # We should find the first place where the alias is used and put it
+            # right above.  This way we don't need to look at the value at all.
+            _, prefix = get_offset_and_prefix(body, skip_assignments=True)
+            name_node = Leaf(token.NAME, name)
 
         return [lazy_aliasing]
 
