@@ -81,29 +81,35 @@ Config = threading.local()
 def main(src, pyi_dir, target_dir, incremental, quiet, hg, traceback):
     """Re-apply type annotations from .pyi stubs to your codebase."""
     Config.incremental = incremental
-    returncode = 0
-    for src_entry in src:
-        for file, error, exc_type, tb in retype_path(
-            Path(src_entry),
-            pyi_dir=Path(pyi_dir),
-            targets=Path(target_dir),
-            src_explicitly_given=True,
-            quiet=quiet,
-            hg=hg,
+    
+    pyi_dir = Path(pyi_dir)
+    target_dir = Path(target_dir)
+    
+    if not src:
+        src = [Path.cwd()]
+    else:
+        src = [Path(path) for path in src]
+    
+    errors = []
+    for source_path in src:
+        src_explicitly_given = len(src) == 1 and source_path.is_file()
+        for error in retype_path(
+            source_path, 
+            pyi_dir, 
+            target_dir, 
+            src_explicitly_given=src_explicitly_given,
+            quiet=quiet, 
+            hg=hg
         ):
-            print(f'error: {file}: {error}', file=sys.stderr)
+            errors.append(error)
+    
+    if errors:
+        for src_path, error_msg, error_type, tb in errors:
+            print(f"error: {src_path}: {error_msg}", file=sys.stderr)
             if traceback:
-                print('Traceback (most recent call last):', file=sys.stderr)
-                for line in tb:
-                    print(line, file=sys.stderr, end='')
-                print(f'{exc_type.__name__}: {error}', file=sys.stderr)
-            returncode += 1
-    if not src and not quiet:
-        print('warning: no sources given', file=sys.stderr)
-
-    # According to http://tldp.org/LDP/abs/html/index.html starting with 126
-    # we have special returncodes.
-    sys.exit(min(returncode, 125))
+                print(''.join(tb), file=sys.stderr)
+        
+        sys.exit(1)
 
 
 def retype_path(
