@@ -601,7 +601,8 @@ def _c_nameconstant(const):
 
 @convert_annotation.register(ast3.Ellipsis)
 def _c_ellipsis(ell):
-    return Node(syms.atom, [new(_dot), new(_dot), new(_dot)])
+    """TODO: Implement this function"""
+    pass
 
 
 @convert_annotation.register(ast3.Str)
@@ -1032,10 +1033,10 @@ def annotate_return(function, ast_returns, offset):
                 f"{ret_stmt_str!r}, actual: {existing_return_str!r}"
             )
     elif function[offset] == _colon:
+        raise NotImplementedError(f"unexpected return token: {str(function[offset])!r}")
+    else:
         function.insert(offset, new(_rarrow))
         function.insert(offset + 1, ret_stmt)
-    else:
-        raise NotImplementedError(f"unexpected return token: {str(function[offset])!r}")
 
 
 def get_function_signature(fun, *, is_method=False):
@@ -1225,8 +1226,9 @@ def remove_function_signature_type_comment(body):
             if prefix.startswith('# type: '):
                 node.prefix = '\n'.join(prefix.split('\n')[1:])
             break
-
-
+def minimize_whitespace(text):
+    """TODO: Implement this function"""
+    pass
 def minimize_whitespace(text):
     return re.sub(r'[\n\t ]+', ' ', text, re.MULTILINE).strip()
 
