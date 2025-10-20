@@ -469,10 +469,6 @@ def _r_assign(assign, body):
         )
         return reapply(annassign, body)
 
-    if not isinstance(assign.targets[0], ast3.Name):
-        # Type aliases cannot be attributes, etc.
-        return []
-
     name = assign.targets[0].id
     value = convert_annotation(assign.value)
     value.prefix = " "
@@ -482,27 +478,8 @@ def _r_assign(assign, body):
             continue
 
         maybe_expr = child.children[0]
-        if maybe_expr.type != syms.expr_stmt:
-            continue
 
         expr = maybe_expr.children
-
-        if (
-            isinstance(expr[0], Leaf) and
-            expr[0].type == token.NAME and
-            expr[0].value == name and
-            expr[1] == _eq
-        ):
-            actual_value = expr[2]
-            if value != actual_value:
-                value_str = minimize_whitespace(str(value))
-                actual_value_str = minimize_whitespace(str(actual_value))
-                raise ValueError(
-                    f"incompatible existing alias {name!r}. Expected: " +
-                    f"{value_str!r}, actual: {actual_value_str!r}"
-                )
-
-            break
     else:
         # We need to defer placing aliases because we need to place them
         # relative to their usage, and the type annotations likely come after
