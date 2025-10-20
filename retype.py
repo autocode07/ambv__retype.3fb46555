@@ -269,15 +269,6 @@ def _r_import(import_, node):
 def _r_classdef(cls, node):
     assert node.type in (syms.file_input, syms.suite)
     name = Leaf(token.NAME, cls.name)
-    for child in flatten_some(node.children):
-        if child.type == syms.decorated:
-            # skip decorators
-            child = child.children[1]
-        if child.type == syms.classdef and child.children[1] == name:
-            cls_node = child.children[-1]
-            break
-    else:
-        raise ValueError(f"Class {name.value!r} not found in source.")
 
     result = []
     for ast_elem in cls.body:
