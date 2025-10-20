@@ -782,7 +782,6 @@ def fix_remaining_type_comments(node):
                 fix_signature_annotation_type_comment(n, last_n, offset=1)
             elif n.type == syms.async_funcdef and last_n.type == syms.suite:
                 fix_signature_annotation_type_comment(n, last_n, offset=2)
-        last_n = n
 
 
 def fix_variable_annotation_type_comment(node, last):
